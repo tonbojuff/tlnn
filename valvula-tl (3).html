@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0a0e1a">
+  <title>Válvula TL — Espesor Papel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0e1a; --surface: #111827; --surface2: #1a2235; --border: #243050;
+      --accent: #f97316; --ok: #22c55e; --warn: #eab308; --error: #ef4444;
+      --blue: #38bdf8; --text: #e2e8f0; --muted: #64748b; --mono: 'DM Mono', monospace;
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow-x: hidden; }
+    body { min-height: 100vh; display: flex; flex-direction: column; padding-bottom: 32px; }
+
+    .header {
+      padding: 18px 16px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-row { display: flex; align-items: center; gap: 12px; }
+    .valve-icon { width: 42px; height: 42px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 0 18px rgba(249,115,22,0.35); }
+    .valve-icon svg { width: 26px; height: 26px; }
+    .app-title { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 2px; line-height: 1; }
+    .app-sub { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
+
+    .section { padding: 14px 16px 0; }
+    .section-title { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .diagram-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .valve-diagram { width: 100%; height: 130px; }
+
+    .step-group { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .fields-row { display: grid; grid-template-columns: 1fr 1fr; }
+    .fields-row .field:first-child { border-right: 1px solid var(--border); }
+    .field { padding: 12px 14px; }
+    .field-label { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .field-input-row { display: flex; align-items: center; gap: 6px; }
+    .color-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    input[type="number"] { flex: 1; background: transparent; border: none; outline: none; font-family: var(--mono); font-size: 24px; font-weight: 500; color: var(--text); -moz-appearance: textfield; width: 100%; }
+    input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    .unit { font-family: var(--mono); font-size: 13px; color: var(--muted); flex-shrink: 0; }
+    .subtotal-row { padding: 8px 14px; background: var(--surface2); display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); }
+    .subtotal-label { font-size: 11px; color: var(--muted); }
+    .subtotal-value { font-family: var(--mono); font-size: 15px; font-weight: 500; }
+    .field-single { padding: 12px 14px; }
+
+    .hueco-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .hueco-left .label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .hueco-value { font-family: var(--mono); font-size: 36px; font-weight: 500; color: var(--blue); }
+    .hueco-unit { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+    .formula-pill { background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.2); border-radius: 8px; padding: 8px 12px; font-family: var(--mono); font-size: 11px; color: var(--blue); text-align: center; line-height: 1.7; flex-shrink: 0; }
+
+    .calc-btn { margin: 0 16px; background: var(--accent); border: none; border-radius: 14px; padding: 18px; font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 3px; color: #fff; width: calc(100% - 32px); cursor: pointer; transition: transform 0.1s, opacity 0.2s; position: relative; overflow: hidden; }
+    .calc-btn:active { transform: scale(0.97); opacity: 0.85; }
+    .calc-btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 60%); }
+
+    .error-msg { color: var(--error); font-size: 12px; padding: 6px 16px 0; display: none; }
+    .error-msg.visible { display: block; }
+
+    .result-card { margin: 0 16px; border-radius: 14px; padding: 20px; border: 1px solid var(--border); background: var(--surface); display: none; animation: slideUp 0.35s ease; }
+    .result-card.visible { display: block; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    .result-card.ok    { border-color: var(--ok);    background: rgba(34,197,94,0.05); }
+    .result-card.warn  { border-color: var(--warn);  background: rgba(234,179,8,0.05); }
+    .result-card.error { border-color: var(--error); background: rgba(239,68,68,0.05); }
+
+    .result-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+    .result-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .result-value { font-family: var(--mono); font-size: 56px; font-weight: 500; line-height: 1; }
+    .result-card.ok    .result-value { color: var(--ok); }
+    .result-card.warn  .result-value { color: var(--warn); }
+    .result-card.error .result-value { color: var(--error); }
+    .result-unit-txt { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    .status-badge { display: flex; align-items: center; gap: 6px; border-radius: 20px; padding: 6px 12px; font-size: 12px; font-weight: 500; }
+    .result-card.ok    .status-badge { background: rgba(34,197,94,0.15);  color: var(--ok); }
+    .result-card.warn  .status-badge { background: rgba(234,179,8,0.15);  color: var(--warn); }
+    .result-card.error .status-badge { background: rgba(239,68,68,0.15);  color: var(--error); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; animation: pulse 1.5s infinite; }
+    .result-card.ok    .status-dot { background: var(--ok); }
+    .result-card.warn  .status-dot { background: var(--warn); }
+    .result-card.error .status-dot { background: var(--error); }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    .calc-summary { background: var(--surface2); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; font-family: var(--mono); font-size: 12px; display: flex; flex-direction: column; gap: 5px; }
+    .calc-row { display: flex; justify-content: space-between; color: var(--muted); }
+    .calc-row span:last-child { color: var(--text); }
+    .calc-row.total { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 2px; }
+    .calc-row.total span:last-child { color: var(--blue); font-size: 14px; font-weight: 500; }
+
+    .range-bar-wrap { margin-bottom: 12px; }
+    .range-label-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 5px; }
+    .range-track { height: 10px; background: var(--surface2); border-radius: 5px; position: relative; overflow: hidden; }
+    .range-zone { position: absolute; top: 0; bottom: 0; background: rgba(34,197,94,0.2); border-left: 2px solid var(--ok); border-right: 2px solid var(--ok); }
+    .range-needle { position: absolute; top: -2px; bottom: -2px; width: 4px; border-radius: 2px; transform: translateX(-50%); transition: left 0.5s cubic-bezier(.34,1.56,.64,1); }
+    .result-card.ok    .range-needle { background: var(--ok);   box-shadow: 0 0 6px var(--ok); }
+    .result-card.warn  .range-needle { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+    .result-card.error .range-needle { background: var(--error);box-shadow: 0 0 6px var(--error); }
+    .result-desc { font-size: 13px; color: var(--muted); line-height: 1.5; border-top: 1px solid var(--border); padding-top: 12px; }
+
+    .history-wrap { padding: 14px 16px 0; }
+    .history-title { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .history-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .history-list { display: flex; flex-direction: column; gap: 8px; }
+    .history-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; animation: slideUp 0.2s ease; }
+    .history-inputs { font-family: var(--mono); font-size: 10px; color: var(--muted); line-height: 1.7; }
+    .history-right { text-align: right; }
+    .history-result { font-family: var(--mono); font-size: 20px; font-weight: 500; }
+    .history-item.ok    .history-result { color: var(--ok); }
+    .history-item.warn  .history-result { color: var(--warn); }
+    .history-item.error .history-result { color: var(--error); }
+    .history-badge { font-size: 9px; border-radius: 3px; padding: 2px 6px; margin-top: 3px; display: inline-block; }
+    .history-item.ok    .history-badge { background: rgba(34,197,94,0.15);  color: var(--ok); }
+    .history-item.warn  .history-badge { background: rgba(234,179,8,0.15);  color: var(--warn); }
+    .history-item.error .history-badge { background: rgba(239,68,68,0.15);  color: var(--error); }
+    .empty-history { text-align: center; color: var(--muted); font-size: 13px; padding: 20px 0; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo-row">
+      <div class="valve-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="7" height="10" rx="1"/>
+          <rect x="15" y="7" width="7" height="10" rx="1"/>
+          <rect x="10" y="5" width="4" height="14" rx="1"/>
+          <line x1="9" y1="12" x2="10" y2="12"/>
+          <line x1="14" y1="12" x2="15" y2="12"/>
+        </svg>
+      </div>
+      <div>
+        <div class="app-title">Válvula TL</div>
+        <div class="app-sub">Calculadora de espesor de papel</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIAGRAMA -->
+  <div class="section">
+    <div class="section-title">Esquema de medición</div>
+    <div class="diagram-card">
+      <svg class="valve-diagram" viewBox="0 0 360 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Cuerpo izquierdo -->
+        <rect x="8" y="20" width="100" height="90" rx="6" fill="#1a2235" stroke="#243050" stroke-width="1.5"/>
+        <text x="55" y="70" text-anchor="middle" font-family="DM Sans" font-size="9" fill="#64748b">CUERPO 1</text>
+        <!-- Rebaje izq (hueco en el extremo derecho del cuerpo) -->
+        <rect x="93" y="35" width="18" height="60" rx="2" fill="#0d1525" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4,2"/>
+        <line x1="87" y1="37" x2="87" y2="93" stroke="#38bdf8" stroke-width="1" marker-start="url(#aB)" marker-end="url(#aB)"/>
+        <text x="83" y="68" text-anchor="middle" font-family="DM Mono" font-size="8" fill="#38bdf8" transform="rotate(-90,83,68)">R1</text>
+
+        <!-- Cuerpo derecho -->
+        <rect x="252" y="20" width="100" height="90" rx="6" fill="#1a2235" stroke="#243050" stroke-width="1.5"/>
+        <text x="305" y="70" text-anchor="middle" font-family="DM Sans" font-size="9" fill="#64748b">CUERPO 2</text>
+        <!-- Rebaje der -->
+        <rect x="249" y="35" width="18" height="60" rx="2" fill="#0d1525" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4,2"/>
+        <line x1="273" y1="37" x2="273" y2="93" stroke="#38bdf8" stroke-width="1" marker-start="url(#aB)" marker-end="url(#aB)"/>
+        <text x="277" y="68" text-anchor="middle" font-family="DM Mono" font-size="8" fill="#38bdf8" transform="rotate(90,277,68)">R2</text>
+
+        <!-- Junta izq -->
+        <rect x="111" y="30" width="13" height="70" rx="2" fill="rgba(249,115,22,0.2)" stroke="#f97316" stroke-width="1.5"/>
+        <!-- Sobresaliente junta izq -->
+        <line x1="104" y1="17" x2="124" y2="17" stroke="#f97316" stroke-width="1" marker-start="url(#aO)" marker-end="url(#aO)"/>
+        <text x="114" y="14" text-anchor="middle" font-family="DM Mono" font-size="7.5" fill="#f97316">S1</text>
+
+        <!-- Junta der -->
+        <rect x="236" y="30" width="13" height="70" rx="2" fill="rgba(249,115,22,0.2)" stroke="#f97316" stroke-width="1.5"/>
+        <!-- Sobresaliente junta der -->
+        <line x1="236" y1="17" x2="249" y2="17" stroke="#f97316" stroke-width="1" marker-start="url(#aO)" marker-end="url(#aO)"/>
+        <text x="243" y="14" text-anchor="middle" font-family="DM Mono" font-size="7.5" fill="#f97316">S2</text>
+
+        <!-- Tajadera -->
+        <rect x="152" y="18" width="56" height="94" rx="3" fill="rgba(100,116,139,0.25)" stroke="#94a3b8" stroke-width="2"/>
+        <text x="180" y="126" text-anchor="middle" font-family="DM Mono" font-size="8" fill="#94a3b8">TAJADERA</text>
+
+        <!-- Flecha hueco -->
+        <line x1="124" y1="108" x2="236" y2="108" stroke="#22c55e" stroke-width="1.5" marker-start="url(#aG)" marker-end="url(#aG)"/>
+        <text x="180" y="120" text-anchor="middle" font-family="DM Mono" font-size="8" fill="#22c55e">HUECO</text>
+
+        <defs>
+          <marker id="aB" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#38bdf8"/></marker>
+          <marker id="aO" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#f97316"/></marker>
+          <marker id="aG" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#22c55e"/></marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+
+  <!-- PASO 1: REBAJES -->
+  <div class="section">
+    <div class="section-title">Paso 1 — Rebaje de los cuerpos <span style="color:var(--blue)">(R1 + R2)</span></div>
+    <div class="step-group">
+      <div class="fields-row">
+        <div class="field">
+          <div class="field-label">Rebaje cuerpo 1</div>
+          <div class="field-input-row">
+            <div class="color-dot" style="background:#38bdf8"></div>
+            <input type="number" id="r1" placeholder="0.00" step="0.01" min="0" inputmode="decimal" oninput="actualizar()">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label">Rebaje cuerpo 2</div>
+          <div class="field-input-row">
+            <div class="color-dot" style="background:#38bdf8"></div>
+            <input type="number" id="r2" placeholder="0.00" step="0.01" min="0" inputmode="decimal" oninput="actualizar()">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+      </div>
+      <div class="subtotal-row">
+        <span class="subtotal-label">Rebaje total (R1 + R2)</span>
+        <span class="subtotal-value" id="rebajeTotal" style="color:var(--blue)">— mm</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASO 2: JUNTAS -->
+  <div class="section">
+    <div class="section-title">Paso 2 — Sobresaliente de las juntas <span style="color:var(--accent)">(S1 + S2)</span></div>
+    <div class="step-group">
+      <div class="fields-row">
+        <div class="field">
+          <div class="field-label">Sobresale junta 1</div>
+          <div class="field-input-row">
+            <div class="color-dot" style="background:#f97316"></div>
+            <input type="number" id="s1" placeholder="0.00" step="0.01" min="0" inputmode="decimal" oninput="actualizar()">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label">Sobresale junta 2</div>
+          <div class="field-input-row">
+            <div class="color-dot" style="background:#f97316"></div>
+            <input type="number" id="s2" placeholder="0.00" step="0.01" min="0" inputmode="decimal" oninput="actualizar()">
+            <span class="unit">mm</span>
+          </div>
+        </div>
+      </div>
+      <div class="subtotal-row">
+        <span class="subtotal-label">Sobresaliente total (S1 + S2)</span>
+        <span class="subtotal-value" id="juntaTotal" style="color:var(--accent)">— mm</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUECO INTERMEDIO -->
+  <div class="section">
+    <div class="section-title">Hueco disponible <span style="color:var(--ok)">(Rebaje − Sobresaliente)</span></div>
+    <div class="hueco-card">
+      <div class="hueco-left">
+        <div class="label">Espacio para la tajadera</div>
+        <div class="hueco-value" id="huecoValue">—</div>
+        <div class="hueco-unit">milímetros</div>
+      </div>
+      <div class="formula-pill" id="formulaPill">R1+R2<br>− (S1+S2)<br>= <strong style="color:#fff">?</strong></div>
+    </div>
+  </div>
+
+  <!-- PASO 3: TAJADERA -->
+  <div class="section">
+    <div class="section-title">Paso 3 — Espesor de la tajadera</div>
+    <div class="step-group">
+      <div class="field-single">
+        <div class="field-label">Espesor tajadera (debe ser mayor que el hueco)</div>
+        <div class="field-input-row">
+          <div class="color-dot" style="background:#94a3b8"></div>
+          <input type="number" id="taj" placeholder="0.00" step="0.01" min="0" inputmode="decimal" oninput="actualizar()">
+          <span class="unit">mm</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="error-msg" id="errorMsg">⚠ Rellena todos los campos con valores válidos mayores que 0.</p>
+
+  <div style="padding: 14px 0 0;">
+    <button class="calc-btn" onclick="calcular()">CALCULAR ESPESOR DE PAPEL</button>
+  </div>
+
+  <!-- RESULTADO FINAL -->
+  <div class="section">
+    <div class="result-card" id="resultCard">
+      <div class="result-top">
+        <div>
+          <div class="result-label">Espesor de papel necesario</div>
+          <div class="result-value" id="resultValue">—</div>
+          <div class="result-unit-txt">milímetros</div>
+        </div>
+        <div class="status-badge">
+          <div class="status-dot"></div>
+          <span id="statusText">—</span>
+        </div>
+      </div>
+
+      <div class="calc-summary">
+        <div class="calc-row"><span>Rebaje total (R1+R2)</span><span id="srRebaje">—</span></div>
+        <div class="calc-row"><span>− Sobresaliente (S1+S2)</span><span id="srJunta">—</span></div>
+        <div class="calc-row"><span>= Hueco disponible</span><span id="srHueco" style="color:var(--blue)">—</span></div>
+        <div class="calc-row" style="margin-top:4px"><span>Tajadera</span><span id="srTaj">—</span></div>
+        <div class="calc-row"><span>− Hueco</span><span id="srHueco2">—</span></div>
+        <div class="calc-row total"><span>= Papel necesario</span><span id="srPapel">—</span></div>
+      </div>
+
+      <div class="range-bar-wrap">
+        <div class="range-label-row">
+          <span>0 mm</span>
+          <span style="color:var(--ok)">Apriete OK: 0.5 – 1.0 mm</span>
+          <span>2 mm</span>
+        </div>
+        <div class="range-track">
+          <div class="range-zone" style="left:25%; width:25%;"></div>
+          <div class="range-needle" id="needle" style="left:2%"></div>
+        </div>
+      </div>
+
+      <div class="result-desc" id="resultDesc"></div>
+    </div>
+  </div>
+
+  <!-- HISTORIAL -->
+  <div class="history-wrap">
+    <div class="history-title">Historial de cálculos</div>
+    <div class="history-list" id="historyList">
+      <div class="empty-history" id="emptyHistory">Aún no hay cálculos realizados</div>
+    </div>
+  </div>
+
+<script>
+  const history = [];
+
+  function fmt(v) { return isNaN(v) ? '— mm' : v.toFixed(2) + ' mm'; }
+
+  function actualizar() {
+    const r1 = parseFloat(document.getElementById('r1').value);
+    const r2 = parseFloat(document.getElementById('r2').value);
+    const s1 = parseFloat(document.getElementById('s1').value);
+    const s2 = parseFloat(document.getElementById('s2').value);
+
+    const rebaje = (!isNaN(r1) && !isNaN(r2)) ? r1 + r2 : NaN;
+    const junta  = (!isNaN(s1) && !isNaN(s2)) ? s1 + s2 : NaN;
+    const hueco  = (!isNaN(rebaje) && !isNaN(junta)) ? rebaje - junta : NaN;
+
+    document.getElementById('rebajeTotal').textContent = fmt(rebaje);
+    document.getElementById('juntaTotal').textContent  = fmt(junta);
+
+    if (!isNaN(hueco)) {
+      document.getElementById('huecoValue').textContent = hueco.toFixed(2);
+      document.getElementById('formulaPill').innerHTML =
+        `${rebaje.toFixed(2)}<br>− ${junta.toFixed(2)}<br>= <strong style="color:#fff">${hueco.toFixed(2)}</strong>`;
+    } else {
+      document.getElementById('huecoValue').textContent = '—';
+      document.getElementById('formulaPill').innerHTML = 'R1+R2<br>− (S1+S2)<br>= <strong style="color:#fff">?</strong>';
+    }
+  }
+
+  function calcular() {
+    const r1  = parseFloat(document.getElementById('r1').value);
+    const r2  = parseFloat(document.getElementById('r2').value);
+    const s1  = parseFloat(document.getElementById('s1').value);
+    const s2  = parseFloat(document.getElementById('s2').value);
+    const taj = parseFloat(document.getElementById('taj').value);
+    const err = document.getElementById('errorMsg');
+
+    if ([r1, r2, s1, s2, taj].some(v => isNaN(v) || v < 0)) {
+      err.classList.add('visible'); return;
+    }
+    err.classList.remove('visible');
+
+    const rebaje = r1 + r2;
+    const junta  = s1 + s2;
+    const hueco  = rebaje - junta;
+    const papel  = taj - hueco;
+    const papelR = Math.round(papel * 100) / 100;
+
+    let estado, statusText, desc;
+    if (papelR >= 0.5 && papelR <= 1.0) {
+      estado = 'ok'; statusText = '✓ CORRECTO';
+      desc = `Papel de ${papelR.toFixed(2)} mm — apriete dentro del rango correcto (0.5–1.0 mm). La válvula quedará bien sellada.`;
+    } else if (papelR >= 0 && papelR < 0.5) {
+      estado = 'warn'; statusText = '⚠ APRIETE ESCASO';
+      desc = `Apriete de ${papelR.toFixed(2)} mm, por debajo del mínimo de 0.5 mm. Usa un papel más grueso o revisa las medidas.`;
+    } else if (papelR > 1.0) {
+      estado = 'warn'; statusText = '⚠ APRIETE EXCESIVO';
+      desc = `Apriete de ${papelR.toFixed(2)} mm, por encima del máximo de 1.0 mm. Usa un papel más fino para no dañar las juntas.`;
+    } else {
+      estado = 'error'; statusText = '✗ NO VÁLIDO';
+      desc = `Resultado negativo (${papelR.toFixed(2)} mm). La tajadera (${taj} mm) debe ser mayor que el hueco (${hueco.toFixed(2)} mm).`;
+    }
+
+    const card = document.getElementById('resultCard');
+    card.className = `result-card visible ${estado}`;
+    document.getElementById('resultValue').textContent = papelR.toFixed(2);
+    document.getElementById('statusText').textContent  = statusText;
+    document.getElementById('resultDesc').textContent  = desc;
+
+    document.getElementById('srRebaje').textContent = rebaje.toFixed(2) + ' mm';
+    document.getElementById('srJunta').textContent  = junta.toFixed(2)  + ' mm';
+    document.getElementById('srHueco').textContent  = hueco.toFixed(2)  + ' mm';
+    document.getElementById('srTaj').textContent    = taj.toFixed(2)    + ' mm';
+    document.getElementById('srHueco2').textContent = hueco.toFixed(2)  + ' mm';
+    document.getElementById('srPapel').textContent  = papelR.toFixed(2) + ' mm';
+
+    const pct = Math.min(Math.max(papelR / 2 * 100, 2), 98);
+    document.getElementById('needle').style.left = pct + '%';
+
+    history.unshift({ r1, r2, s1, s2, taj, hueco, papel: papelR, estado });
+    if (history.length > 5) history.pop();
+    renderHistory();
+
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderHistory() {
+    const list  = document.getElementById('historyList');
+    const empty = document.getElementById('emptyHistory');
+    if (!history.length) { empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    const map = { ok: 'OK', warn: 'REVISAR', error: 'ERROR' };
+    list.innerHTML = history.map(h => `
+      <div class="history-item ${h.estado}">
+        <div class="history-inputs">
+          R1+R2: ${h.r1}+${h.r2}=${( h.r1+h.r2).toFixed(2)} · S1+S2: ${h.s1}+${h.s2}=${(h.s1+h.s2).toFixed(2)}<br>
+          Hueco: ${h.hueco.toFixed(2)} mm · Taj: ${h.taj} mm
+        </div>
+        <div class="history-right">
+          <div class="history-result">${h.papel.toFixed(2)} mm</div>
+          <div class="history-badge">${map[h.estado]}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') calcular(); });
+</script>
+</body>
+</html>
